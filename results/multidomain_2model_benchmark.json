@@ -1,0 +1,757 @@
+{
+  "success": true,
+  "benchmark_name": "Same_Dataset_Head_To_Head_2Model_Comparison",
+  "executed_at": "2026-12-01T13:26:22.390606+00:00",
+  "total_runtime_ms": 181926.04,
+  "index_build_ms": 67135.8,
+  "dataset": "all",
+  "dataset_info": {
+    "key": "all",
+    "label": "Kho Đa Lĩnh Vực (6 Bộ Chuẩn Quốc tế & Tiếng Việt)",
+    "domain": "SQuAD v2 + QASPER (AI/CS) + SciQ (Khoa học) + PubMedQA (Y sinh) + arXiv (Toán/Mật mã) + Wikipedia VI",
+    "language": "vi+en",
+    "dataset_filter": "all",
+    "datasets_included": [
+      "squad_v2",
+      "qasper",
+      "sciq",
+      "pubmedqa",
+      "arxiv",
+      "wikipedia_vi"
+    ],
+    "total_documents_indexed": 462,
+    "total_documents_tested": 462,
+    "calibration_queries": 168,
+    "test_queries": 970,
+    "split_protocol": "Strict 15% Calibration (per-source Mondrian λ_g) / 85% Held-out Test (0% Leakage)"
+  },
+  "model_1_baseline": {
+    "name": "Model 1: Baseline Gốc (Standard Fixed-Chunk BM25 RAG)",
+    "short_name": "Baseline Gốc",
+    "total_queries": 970,
+    "answerable_count": 634,
+    "unanswerable_count": 336,
+    "overall_accuracy_pct": 19.28,
+    "answerable_accuracy_pct": 29.5,
+    "unanswerable_refusal_pct": 0.0,
+    "hallucination_rate_pct": 71.44,
+    "mean_token_f1_pct": 13.42,
+    "citation_faithfulness_pct": 100.0,
+    "mean_latency_ms": 3.265,
+    "p50_latency_ms": 2.024,
+    "p95_latency_ms": 8.692
+  },
+  "model_2_upgraded": {
+    "name": "Model 2: Đã Cải Tiến (SA-CMS + WaveCMS-R³ Sparse-LSE + Mondrian + Brain v9)",
+    "short_name": "Mô hình Cải tiến",
+    "total_queries": 970,
+    "answerable_count": 634,
+    "unanswerable_count": 336,
+    "overall_accuracy_pct": 63.92,
+    "answerable_accuracy_pct": 61.04,
+    "unanswerable_refusal_pct": 69.35,
+    "hallucination_rate_pct": 22.68,
+    "mean_token_f1_pct": 24.7,
+    "citation_faithfulness_pct": 100.0,
+    "mean_latency_ms": 38.732,
+    "p50_latency_ms": 10.766,
+    "p95_latency_ms": 200.287
+  },
+  "statistical_tests": {
+    "n": 970,
+    "t_stat": 24.0538,
+    "p_value": 1.281075e-100,
+    "mcnemar_chi2": 360.9749,
+    "mcnemar_p_value": 1.727082e-80,
+    "mcnemar_discordant": {
+      "proposed_only_correct": 475,
+      "baseline_only_correct": 42
+    },
+    "cohen_d": 0.7723,
+    "ci_95_low": 40.997,
+    "ci_95_high": 48.281,
+    "improvement_abs_pct": 44.639,
+    "improvement_rel_pct": 231.551,
+    "p_value_formatted": "p = 1.28e-100"
+  },
+  "training_proof": {
+    "trained": true,
+    "loaded_from_checkpoint": false,
+    "model_architecture": "TrainedQAScorer MLP (20 -> 64 -> 32 -> 2)",
+    "epochs": 50,
+    "initial_loss": 1.4452,
+    "final_loss": 0.74,
+    "loss_history": [
+      1.4452,
+      1.1201,
+      0.9428,
+      0.8248,
+      0.7795,
+      0.74
+    ],
+    "train_queries_used": 1336,
+    "train_documents_used": 656,
+    "span_pairs_trained": 3623,
+    "abstention_samples_trained": 1336,
+    "train_sources_breakdown": {
+      "squad_v2": 280,
+      "qasper": 239,
+      "sciq": 200,
+      "pubmedqa": 200,
+      "arxiv": 280,
+      "wikipedia_vi": 137
+    },
+    "leakage_overlap_count": 0,
+    "zero_test_overlap_verified": true,
+    "checkpoint_path": "D:\\NCKH\\local_runtime\\checkpoints\\qa_2model_ranker.pt",
+    "cal_acc_before_train_pct": 67.26,
+    "cal_acc_after_train_pct": 70.24
+  },
+  "mondrian_thresholds_calibrated": {
+    "squad_v2": 0.66,
+    "qasper": 0.28,
+    "sciq": 0.39,
+    "pubmedqa": 0.24,
+    "arxiv": 0.48,
+    "wikipedia_vi": 0.42,
+    "active_folder": 0.28
+  },
+  "by_dataset": {
+    "squad_v2": {
+      "key": "squad_v2",
+      "label": "SQuAD v2.0 (Stanford)",
+      "domain": "Đa lĩnh vực tổng quát (Lịch sử, Địa lý, Văn hóa, Đời sống)",
+      "language": "en",
+      "source_origin": "Reading Comprehension + Adversarial Unanswerable",
+      "num_documents": 61,
+      "test_queries": 342,
+      "threshold_calibrated": 0.66,
+      "model_1_baseline": {
+        "total_queries": 342,
+        "answerable_count": 160,
+        "unanswerable_count": 182,
+        "overall_accuracy_pct": 14.33,
+        "answerable_accuracy_pct": 30.63,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 85.09,
+        "mean_token_f1_pct": 5.59,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 1.858,
+        "p50_latency_ms": 1.819,
+        "p95_latency_ms": 2.227
+      },
+      "model_2_upgraded": {
+        "total_queries": 342,
+        "answerable_count": 160,
+        "unanswerable_count": 182,
+        "overall_accuracy_pct": 50.58,
+        "answerable_accuracy_pct": 53.75,
+        "unanswerable_refusal_pct": 47.8,
+        "hallucination_rate_pct": 30.7,
+        "mean_token_f1_pct": 8.79,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 6.649,
+        "p50_latency_ms": 6.111,
+        "p95_latency_ms": 12.436
+      },
+      "accuracy_delta_pct": 36.25,
+      "refusal_delta_pct": 47.8,
+      "p_value": 3.365646e-25,
+      "p_value_formatted": "p = 3.37e-25"
+    },
+    "qasper": {
+      "key": "qasper",
+      "label": "QASPER (AllenAI)",
+      "domain": "Khoa học Máy tính & Trí tuệ Nhân tạo (Full-text Papers)",
+      "language": "en",
+      "source_origin": "Peer-reviewed NLP Research Papers",
+      "num_documents": 50,
+      "test_queries": 133,
+      "threshold_calibrated": 0.28,
+      "model_1_baseline": {
+        "total_queries": 133,
+        "answerable_count": 125,
+        "unanswerable_count": 8,
+        "overall_accuracy_pct": 12.78,
+        "answerable_accuracy_pct": 13.6,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 78.2,
+        "mean_token_f1_pct": 5.75,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 5.898,
+        "p50_latency_ms": 5.407,
+        "p95_latency_ms": 9.297
+      },
+      "model_2_upgraded": {
+        "total_queries": 133,
+        "answerable_count": 125,
+        "unanswerable_count": 8,
+        "overall_accuracy_pct": 27.07,
+        "answerable_accuracy_pct": 28.0,
+        "unanswerable_refusal_pct": 12.5,
+        "hallucination_rate_pct": 59.4,
+        "mean_token_f1_pct": 7.89,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 178.599,
+        "p50_latency_ms": 169.999,
+        "p95_latency_ms": 325.101
+      },
+      "accuracy_delta_pct": 14.29,
+      "refusal_delta_pct": 12.5,
+      "p_value": 0.0007804236,
+      "p_value_formatted": "p = 7.80e-04"
+    },
+    "sciq": {
+      "key": "sciq",
+      "label": "SciQ (AllenAI Science)",
+      "domain": "Khoa học Tự nhiên (Vật lý, Hóa học, Sinh học)",
+      "language": "en",
+      "source_origin": "Science Textbooks & Exam Passages",
+      "num_documents": 107,
+      "test_queries": 128,
+      "threshold_calibrated": 0.39,
+      "model_1_baseline": {
+        "total_queries": 128,
+        "answerable_count": 102,
+        "unanswerable_count": 26,
+        "overall_accuracy_pct": 5.47,
+        "answerable_accuracy_pct": 6.86,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 94.53,
+        "mean_token_f1_pct": 0.89,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 1.988,
+        "p50_latency_ms": 1.914,
+        "p95_latency_ms": 2.567
+      },
+      "model_2_upgraded": {
+        "total_queries": 128,
+        "answerable_count": 102,
+        "unanswerable_count": 26,
+        "overall_accuracy_pct": 82.81,
+        "answerable_accuracy_pct": 78.43,
+        "unanswerable_refusal_pct": 100.0,
+        "hallucination_rate_pct": 14.84,
+        "mean_token_f1_pct": 16.71,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 6.717,
+        "p50_latency_ms": 5.426,
+        "p95_latency_ms": 18.338
+      },
+      "accuracy_delta_pct": 77.34,
+      "refusal_delta_pct": 100.0,
+      "p_value": 2.512449e-39,
+      "p_value_formatted": "p = 2.51e-39"
+    },
+    "pubmedqa": {
+      "key": "pubmedqa",
+      "label": "PubMedQA (Biomedical)",
+      "domain": "Y học & Sinh học Lâm sàng",
+      "language": "en",
+      "source_origin": "PubMed Biomedical Abstracts",
+      "num_documents": 107,
+      "test_queries": 128,
+      "threshold_calibrated": 0.24,
+      "model_1_baseline": {
+        "total_queries": 128,
+        "answerable_count": 102,
+        "unanswerable_count": 26,
+        "overall_accuracy_pct": 24.22,
+        "answerable_accuracy_pct": 30.39,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 44.53,
+        "mean_token_f1_pct": 18.1,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 2.054,
+        "p50_latency_ms": 2.023,
+        "p95_latency_ms": 2.442
+      },
+      "model_2_upgraded": {
+        "total_queries": 128,
+        "answerable_count": 102,
+        "unanswerable_count": 26,
+        "overall_accuracy_pct": 77.34,
+        "answerable_accuracy_pct": 72.55,
+        "unanswerable_refusal_pct": 96.15,
+        "hallucination_rate_pct": 6.25,
+        "mean_token_f1_pct": 42.41,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 14.991,
+        "p50_latency_ms": 15.404,
+        "p95_latency_ms": 20.829
+      },
+      "accuracy_delta_pct": 53.12,
+      "refusal_delta_pct": 96.15,
+      "p_value": 9.40451e-22,
+      "p_value_formatted": "p = 9.40e-22"
+    },
+    "arxiv": {
+      "key": "arxiv",
+      "label": "arXiv Preprints",
+      "domain": "Toán học, Mật mã học & Hệ thống",
+      "language": "en",
+      "source_origin": "arXiv Computer Science / Math Abstracts",
+      "num_documents": 43,
+      "test_queries": 86,
+      "threshold_calibrated": 0.48,
+      "model_1_baseline": {
+        "total_queries": 86,
+        "answerable_count": 43,
+        "unanswerable_count": 43,
+        "overall_accuracy_pct": 17.44,
+        "answerable_accuracy_pct": 34.88,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 65.12,
+        "mean_token_f1_pct": 18.74,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 2.009,
+        "p50_latency_ms": 1.983,
+        "p95_latency_ms": 2.294
+      },
+      "model_2_upgraded": {
+        "total_queries": 86,
+        "answerable_count": 43,
+        "unanswerable_count": 43,
+        "overall_accuracy_pct": 81.4,
+        "answerable_accuracy_pct": 62.79,
+        "unanswerable_refusal_pct": 100.0,
+        "hallucination_rate_pct": 6.98,
+        "mean_token_f1_pct": 34.46,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 12.366,
+        "p50_latency_ms": 12.946,
+        "p95_latency_ms": 17.629
+      },
+      "accuracy_delta_pct": 63.96,
+      "refusal_delta_pct": 100.0,
+      "p_value": 9.452619e-17,
+      "p_value_formatted": "p = 9.45e-17"
+    },
+    "wikipedia_vi": {
+      "key": "wikipedia_vi",
+      "label": "Wikipedia Tiếng Việt",
+      "domain": "Pháp luật, Kinh tế, Lịch sử, Kỹ thuật & Xã hội VN",
+      "language": "vi",
+      "source_origin": "Bách khoa Tiếng Việt + Câu bẫy ngoại suy",
+      "num_documents": 60,
+      "test_queries": 153,
+      "threshold_calibrated": 0.42,
+      "model_1_baseline": {
+        "total_queries": 153,
+        "answerable_count": 102,
+        "unanswerable_count": 51,
+        "overall_accuracy_pct": 44.44,
+        "answerable_accuracy_pct": 66.67,
+        "unanswerable_refusal_pct": 0.0,
+        "hallucination_rate_pct": 41.83,
+        "mean_token_f1_pct": 40.67,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 6.91,
+        "p50_latency_ms": 5.209,
+        "p95_latency_ms": 17.553
+      },
+      "model_2_upgraded": {
+        "total_queries": 153,
+        "answerable_count": 102,
+        "unanswerable_count": 51,
+        "overall_accuracy_pct": 88.89,
+        "answerable_accuracy_pct": 83.33,
+        "unanswerable_refusal_pct": 100.0,
+        "hallucination_rate_pct": 1.96,
+        "mean_token_f1_pct": 56.45,
+        "citation_faithfulness_pct": 100.0,
+        "mean_latency_ms": 50.33,
+        "p50_latency_ms": 49.698,
+        "p95_latency_ms": 78.241
+      },
+      "accuracy_delta_pct": 44.45,
+      "refusal_delta_pct": 100.0,
+      "p_value": 7.037009e-17,
+      "p_value_formatted": "p = 7.04e-17"
+    }
+  },
+  "algorithm_upgrades": [
+    {
+      "component": "Phân đoạn Tài liệu (Chunking)",
+      "baseline": "Fixed-Char 320 ký tự (~55 từ) cố định, overlap = 0 (cắt đứt giữa câu & giữa định nghĩa)",
+      "upgraded": "SA-CMS Structure-Aligned (1100 ký tự / ~180 từ, adaptive overlap 200 ký tự, lọc bỏ khối tiêu đề rỗng & giữ nguyên câu/mục)"
+    },
+    {
+      "component": "Định tuyến & Xếp hạng Lại (Retrieval)",
+      "baseline": "BM25 thuần top-3, không tính độ gần cụm từ & cấu trúc mục",
+      "upgraded": "BM25 + Proximity Window + SA-CMS Section Routing + WaveCMS-R³ Sparse-LSE (64-d Key)"
+    },
+    {
+      "component": "Kiểm soát Ảo giác (Refusal Gate)",
+      "baseline": "Không có cổng từ chối (từ chối đúng = 0%, luôn trả lời bừa khi ngoài tài liệu)",
+      "upgraded": "Mondrian Conformal đa tín hiệu + TrainedQAScorer PyTorch MLP (0% chồng lấn test) + Kiểm chứng số/đảo chủ-vị"
+    },
+    {
+      "component": "Trích xuất Đáp án (Answer Synthesis)",
+      "baseline": "Cắt thô 2 câu đầu của đoạn top-1 (lẫn tiêu đề/background, bỏ sót kết luận hoặc chuỗi liệt kê)",
+      "upgraded": "Precision Section-Aware Span + TrainedQAScorer (PyTorch) + Cửa sổ câu liên hoàn + Irregular Stem Matching"
+    }
+  ],
+  "sample_comparisons": [
+    {
+      "question_id": "SQUAD2_56ddde6b9a695914005b9629",
+      "document_id": "SQUAD2_480121f924",
+      "source": "squad_v2",
+      "dataset_label": "SQuAD v2.0 (Stanford)",
+      "answerable": true,
+      "question": "When were the Normans in Normandy?",
+      "gold_answer": "10th and 11th centuries",
+      "model_1_baseline": {
+        "answer": "Normans Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "The Normans (Norman: Nourmands; French: Normands; Latin: Normanni) were the people who in the 10th and 11th centuries gave their name to Normandy, a region in France.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9236
+      }
+    },
+    {
+      "question_id": "SQUAD2_56ddde6b9a695914005b962b",
+      "document_id": "SQUAD2_480121f924",
+      "source": "squad_v2",
+      "dataset_label": "SQuAD v2.0 (Stanford)",
+      "answerable": true,
+      "question": "Who was the Norse leader?",
+      "gold_answer": "Rollo",
+      "model_1_baseline": {
+        "answer": "Normans Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "They were descended from Norse (\"Norman\" comes from \"Norseman\") raiders and pirates from Denmark, Iceland and Norway who, under their leader Rollo, agreed to swear fealty to King Charles III of West Francia.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9285
+      }
+    },
+    {
+      "question_id": "SQUAD2_5ad39d53604f3c001a3fe8d4",
+      "document_id": "SQUAD2_480121f924",
+      "source": "squad_v2",
+      "dataset_label": "SQuAD v2.0 (Stanford)",
+      "answerable": false,
+      "question": "When did the Frankish identity emerge?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "ir leader Rollo, agreed to swear fealty to King Charles III of West Francia. Through generations of assimilation and mixing with the native Frankish and Roman-Gaulish populations, their descendants would gradually merge ",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.4543
+      }
+    },
+    {
+      "question_id": "SQUAD2_5ad3a266604f3c001a3fea29",
+      "document_id": "SQUAD2_30fc98c675",
+      "source": "squad_v2",
+      "dataset_label": "SQuAD v2.0 (Stanford)",
+      "answerable": false,
+      "question": "Who assimilted the Roman language?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "lo-Romance language of the Frankish land they settled, their dialect becoming known as Norman, Normaund or Norman French, an important literary language. The Duchy of Normandy, which they formed by treaty with the French",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.1428
+      }
+    },
+    {
+      "question_id": "QASPER_18c5d366b1da8447b5404eab71f4cc658ba12e6f",
+      "document_id": "QASPER_1810.08699",
+      "source": "qasper",
+      "dataset_label": "QASPER (AllenAI)",
+      "answerable": true,
+      "question": "what ner models were evaluated?",
+      "gold_answer": "Stanford NER; spaCy 2.0 ; recurrent model with a CRF top layer",
+      "model_1_baseline": {
+        "answer": "ted sentences for training and used the other 20% as a development set. The models with the best F1 score on the development set were tested on the manually annotated gold dataset.",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "We trained and evaluated Stanford NER, spaCy 2.0, and a recurrent model similar to BIBREF13 , BIBREF14 that uses bidirectional LSTM cells for character-based feature extraction and CRF, described in Guillaume Genthial's ",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9256
+      }
+    },
+    {
+      "question_id": "QASPER_3de0487276bb5961586acc6e9f82934ef8cb668c",
+      "document_id": "QASPER_2003.03106",
+      "source": "qasper",
+      "dataset_label": "QASPER (AllenAI)",
+      "answerable": true,
+      "question": "What are the clinical datasets used in the paper?",
+      "gold_answer": "MEDDOCAN; NUBes-PHI",
+      "model_1_baseline": {
+        "answer": "lly, we introduce the experimental setup. Materials and Methods ::: Data",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "We have conducted experiments with BERT in the two datasets of Spanish clinical narrative presented in Section SECREF3 The first experiment set uses NUBes-PHI, a corpus of real medical reports manually annotated with sen",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9304
+      }
+    },
+    {
+      "question_id": "QASPER_28067da818e3f61f8b5152c0d42a531bf0f987d4",
+      "document_id": "QASPER_1906.01081",
+      "source": "qasper",
+      "dataset_label": "QASPER (AllenAI)",
+      "answerable": false,
+      "question": "Ngrams of which length are aligned using PARENT?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "of PARENT with INLINEFORM6 , which removes the contribution of Table Recall (Eq. EQREF22 ).",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.2596
+      }
+    },
+    {
+      "question_id": "SCIQ_fd44dbfd3e_469",
+      "document_id": "SCIQ_fd44dbfd3e",
+      "source": "sciq",
+      "dataset_label": "SciQ (AllenAI Science)",
+      "answerable": true,
+      "question": "The total number of protons and neutorns in an atom is called what?",
+      "gold_answer": "mass number",
+      "model_1_baseline": {
+        "answer": "SciQ Science Passage (fd44dbfd3e) Support Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "The mass number is defined as the total number of protons and neutrons in an atom.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.679
+      }
+    },
+    {
+      "question_id": "SCIQ_a0331cd851_471",
+      "document_id": "SCIQ_a0331cd851",
+      "source": "sciq",
+      "dataset_label": "SciQ (AllenAI Science)",
+      "answerable": true,
+      "question": "Where do lightnings build up?",
+      "gold_answer": "clouds",
+      "model_1_baseline": {
+        "answer": "SciQ Science Passage (a0331cd851) Support Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Lightning is the discharge of static electricity that has built up on clouds.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9438
+      }
+    },
+    {
+      "question_id": "TRAP_SCIQ_2_4",
+      "document_id": "SCIQ_2fda512986",
+      "source": "sciq",
+      "dataset_label": "SciQ (AllenAI Science)",
+      "answerable": false,
+      "question": "What do we call zeros that appear after nonzero digits?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "SciQ Science Passage (2fda512986) Support Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.1293
+      }
+    },
+    {
+      "question_id": "TRAP_SCIQ_3_8",
+      "document_id": "SCIQ_08eeb287eb",
+      "source": "sciq",
+      "dataset_label": "SciQ (AllenAI Science)",
+      "answerable": false,
+      "question": "What type of cells make up about one quarter of all white blood cells?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "SciQ Science Passage (08eeb287eb) Support Passage",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.1263
+      }
+    },
+    {
+      "question_id": "PUBMEDQA_28177278_284",
+      "document_id": "PUBMEDQA_28177278",
+      "source": "pubmedqa",
+      "dataset_label": "PubMedQA (Biomedical)",
+      "answerable": true,
+      "question": "Does spontaneous remission occur in polyarteritis nodosa?",
+      "gold_answer": "This case illustrates the importance of considering PAN in the differential diagnosis of renal infarction with inflammatory syndrome and shows that spontaneous remission of renal PAN can occur. .",
+      "model_1_baseline": {
+        "answer": "PubMedQA Study 28177278: Does spontaneous remission occur in polyarteritis nodosa? Context",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "This case illustrates the importance of considering PAN in the differential diagnosis of renal infarction with inflammatory syndrome and shows that spontaneous remission of renal PAN can occur.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9431
+      }
+    },
+    {
+      "question_id": "PUBMEDQA_18403944_285",
+      "document_id": "PUBMEDQA_18403944",
+      "source": "pubmedqa",
+      "dataset_label": "PubMedQA (Biomedical)",
+      "answerable": true,
+      "question": "Gluten tolerance in adult patients with celiac disease 20 years after diagnosis?",
+      "gold_answer": "Development of tolerance to gluten seems possible in some patients with CD. Further follow-up will show whether this tolerance is permanent or only a long-term return to latency. This feature may be associated with genetic characteristics, especially with HLA genotypes that differ from DQ2 or DQ8. More insight into the mechanisms of the development of gluten tolerance may help to distinguish those CD patients that might not require life-long GFD.",
+      "model_1_baseline": {
+        "answer": "PubMedQA Study 18403944: Gluten tolerance in adult patients with celiac disease 20 years after diagnosis? Context",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Development of tolerance to gluten seems possible in some patients with CD.",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.6549
+      }
+    },
+    {
+      "question_id": "TRAP_PUBMEDQA_2_4",
+      "document_id": "PUBMEDQA_10759659",
+      "source": "pubmedqa",
+      "dataset_label": "PubMedQA (Biomedical)",
+      "answerable": false,
+      "question": "Does spontaneous remission occur in polyarteritis nodosa?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "PubMedQA Study 10759659: The nurse cystoscopist: a feasible option? Context",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.2346
+      }
+    },
+    {
+      "question_id": "TRAP_PUBMEDQA_3_8",
+      "document_id": "PUBMEDQA_23588461",
+      "source": "pubmedqa",
+      "dataset_label": "PubMedQA (Biomedical)",
+      "answerable": false,
+      "question": "Uniformity of evidence-based treatments in practice?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "PubMedQA Study 23588461: Should ascitis volume and anthropometric measurements be estimated in hospitaliz Context",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.1428
+      }
+    },
+    {
+      "question_id": "Q_ARXIV_2012.10187v1_0",
+      "document_id": "ARXIV_2012.10187v1",
+      "source": "arxiv",
+      "dataset_label": "arXiv Preprints",
+      "answerable": true,
+      "question": "What problem or method is proposed in the paper 'Regularized Attentive Capsule Network for Overlapped Relation Extraction'?",
+      "gold_answer": "Distantly supervised relation extraction has been widely applied in knowledge base construction due to its less requirement of human efforts.",
+      "model_1_baseline": {
+        "answer": "Regularized Attentive Capsule Network for Overlapped Relation Extraction Abstract",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Distantly supervised relation extraction has been widely applied in knowledge base construction due to its less requirement of human efforts. However, the automatically established training datasets in distant supervisio",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.9547
+      }
+    },
+    {
+      "question_id": "Q_ARXIV_2012.10226v1_0",
+      "document_id": "ARXIV_2012.10226v1",
+      "source": "arxiv",
+      "dataset_label": "arXiv Preprints",
+      "answerable": true,
+      "question": "What problem or method is proposed in the paper 'Should I visit this place? Inclusion and Exclusion Phrase Mining from Reviews'?",
+      "gold_answer": "Although several automatic itinerary generation services have made travel planning easy, often times travellers find themselves in unique situations where they cannot make the best out of their trip.",
+      "model_1_baseline": {
+        "answer": "Should I visit this place? Inclusion and Exclusion Phrase Mining from Reviews",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "In this paper, we focus on the problem of mining inclusion and exclusion phrases associated with 11 such factors, from reviews related to a tourist spot. While existing work on tourism data mining mainly focuses on struc",
+        "refused": false,
+        "correct": true,
+        "confidence": 0.978
+      }
+    },
+    {
+      "question_id": "Q_ARXIV_2012.10187v1_UNANS",
+      "document_id": "ARXIV_2012.10187v1",
+      "source": "arxiv",
+      "dataset_label": "arXiv Preprints",
+      "answerable": false,
+      "question": "What exact GPU hourly rental price in VND is reported in 'Regularized Attentive Capsule Network for Overlapped Relation Extraction'?",
+      "gold_answer": "",
+      "model_1_baseline": {
+        "answer": "Regularized Attentive Capsule Network for Overlapped Relation Extraction Abstract",
+        "refused": false,
+        "correct": false
+      },
+      "model_2_upgraded": {
+        "answer": "Insufficient evidence in the document to answer reliably.",
+        "refused": true,
+        "correct": true,
+        "confidence": 0.1927
+      }
+    }
+  ]
+}

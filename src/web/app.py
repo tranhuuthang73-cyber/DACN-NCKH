@@ -1159,52 +1159,53 @@ async def list_documents(search: Optional[str] = None, limit: int = 100, offset:
     }
 
 
-@app.post("/api/documents/upload")
-async def upload_document(
-    file: UploadFile = File(...),
-    title: Optional[str] = Form(None),
-    category: Optional[str] = Form("Uploaded"),
-    session_id: Optional[str] = Form(None),
-):
-    service = PipelineService.get_instance()
-    filename = sanitize_filename(file.filename or "upload.txt")
-    file_bytes = await file.read()
-    file_size_bytes = len(file_bytes)
+_FOLDER_ALLOWED_EXTS = {".pdf", ".docx", ".txt", ".md"}
 
-    # Format human readable size safely without NaN
+
+def _ingest_extracted_document(
+    service: "PipelineService",
+    *,
+    doc_title: str,
+    filename: str,
+    raw_text: str,
+    file_size_bytes: int,
+    category: str,
+    meta: Dict[str, Any],
+    relative_path: Optional[str] = None,
+    folder_name: Optional[str] = None,
+    rebuild_index: bool = True,
+) -> Dict[str, Any]:
+    """Shared ingestion pipeline for single uploads and batch folder uploads."""
     size_str = format_file_size(file_size_bytes)
-
-    try:
-        raw_text, meta = extract_text_from_file(filename, file_bytes)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-    doc_title = title or Path(filename).stem.replace("_", " ").title()
     doc_id = f"DOC_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}"
+    doc_metadata: Dict[str, Any] = {
+        "category": category,
+        "upload_meta": meta,
+        "file_name": filename,
+        "file_size": size_str,
+        "file_size_bytes": file_size_bytes,
+        "chunker_version": "v5.0",
+    }
+    if relative_path:
+        doc_metadata["relative_path"] = relative_path
+    if folder_name:
+        doc_metadata["folder_name"] = folder_name
 
     doc_record = service.store.add_document(
         title=doc_title,
         raw_text=raw_text,
         document_id=doc_id,
-        metadata={
-            "category": category,
-            "upload_meta": meta,
-            "file_name": filename,
-            "file_size": size_str,
-            "file_size_bytes": file_size_bytes,
-            "chunker_version": "v5.0",
-        },
+        metadata=doc_metadata,
     )
 
-    # Chunk and save passages
     passages = service.chunker.chunk_document(doc_record)
     doc_record.passages = passages
     doc_file = service.store.docs_dir / doc_id / f"v{doc_record.version}.json"
     with open(doc_file, "w", encoding="utf-8") as f:
         json.dump(doc_record.to_dict(), f, indent=2, ensure_ascii=False)
 
-    # Update BM25 index
-    service._initialize_retriever()
+    if rebuild_index:
+        service._initialize_retriever()
 
     try:
         from src.self_study.knowledge_bank import get_knowledge_bank
@@ -1217,7 +1218,6 @@ async def upload_document(
     except Exception:
         pass
 
-    # Trigger formal offline memory ingestion lifecycle (Steps 3, 4, 7)
     service.memory_manager.run_ingestion_lifecycle(
         raw_text=raw_text,
         filename=filename,
@@ -1235,6 +1235,51 @@ async def upload_document(
         category=category or "Uploaded",
     )
     _assimilate_doc_into_ltm(doc_id=doc_id, title=doc_title, raw_text=raw_text, passages=passages)
+    return {
+        "document_id": doc_id,
+        "title": doc_title,
+        "file_name": filename,
+        "file_size": size_str,
+        "file_size_bytes": file_size_bytes,
+        "version": doc_record.version,
+        "passage_count": len(passages),
+        "word_count": meta["word_count"],
+        "token_estimate": meta["approx_tokens"],
+        "token_reduction": meta.get("token_reduction", {}),
+        "relative_path": relative_path or filename,
+    }
+
+
+@app.post("/api/documents/upload")
+async def upload_document(
+    file: UploadFile = File(...),
+    title: Optional[str] = Form(None),
+    category: Optional[str] = Form("Uploaded"),
+    session_id: Optional[str] = Form(None),
+):
+    service = PipelineService.get_instance()
+    filename = sanitize_filename(file.filename or "upload.txt")
+    file_bytes = await file.read()
+    file_size_bytes = len(file_bytes)
+
+    try:
+        raw_text, meta = extract_text_from_file(filename, file_bytes)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    doc_title = title or Path(filename).stem.replace("_", " ").title()
+    ingested = _ingest_extracted_document(
+        service,
+        doc_title=doc_title,
+        filename=filename,
+        raw_text=raw_text,
+        file_size_bytes=file_size_bytes,
+        category=category or "Uploaded",
+        meta=meta,
+        rebuild_index=True,
+    )
+    doc_id = ingested["document_id"]
+    size_str = ingested["file_size"]
 
     # If session_id provided, attach to active conversation
     if session_id:
@@ -1258,11 +1303,11 @@ async def upload_document(
         "file_name": filename,
         "file_size": size_str,
         "file_size_bytes": file_size_bytes,
-        "version": doc_record.version,
-        "passage_count": len(passages),
-        "word_count": meta["word_count"],
-        "token_estimate": meta["approx_tokens"],
-        "token_reduction": meta.get("token_reduction", {}),
+        "version": ingested["version"],
+        "passage_count": ingested["passage_count"],
+        "word_count": ingested["word_count"],
+        "token_estimate": ingested["token_estimate"],
+        "token_reduction": ingested["token_reduction"],
         "session_id": session_id,
         "status_message": "Đã đọc xong tài liệu",
         "memory_status": "SA-CMS Memory đã sẵn sàng",
@@ -1274,6 +1319,107 @@ async def upload_document(
             "SA-CMS Memory đã sẵn sàng",
             "Sẵn sàng hỏi",
         ],
+    }
+
+
+@app.post("/api/documents/upload-folder")
+async def upload_folder_documents(
+    files: List[UploadFile] = File(...),
+    folder_name: Optional[str] = Form(None),
+    category: Optional[str] = Form("Folder"),
+    session_id: Optional[str] = Form(None),
+):
+    """Ingests an entire folder (multiple nested files) and attaches all valid docs to session."""
+    service = PipelineService.get_instance()
+    if not files:
+        raise HTTPException(status_code=400, detail="Không có tệp nào trong thư mục được tải lên.")
+
+    inferred_folder = (folder_name or "").strip()
+    ingested_docs: List[Dict[str, Any]] = []
+    skipped_files: List[Dict[str, str]] = []
+
+    for up in files:
+        raw_rel = (up.filename or "").replace("\\", "/").strip()
+        if not inferred_folder and "/" in raw_rel:
+            inferred_folder = raw_rel.split("/", 1)[0].strip()
+
+        base_name = Path(raw_rel).name if raw_rel else "upload.txt"
+        ext = Path(base_name).suffix.lower()
+        if (
+            not base_name
+            or base_name.startswith(("~$", "."))
+            or base_name.lower() in ("thumbs.db", "desktop.ini")
+            or ext not in _FOLDER_ALLOWED_EXTS
+        ):
+            skipped_files.append({"file_name": raw_rel or base_name, "reason": "Tệp tạm hoặc định dạng không hỗ trợ"})
+            continue
+
+        safe_name = sanitize_filename(base_name)
+        file_bytes = await up.read()
+        if not file_bytes:
+            skipped_files.append({"file_name": raw_rel or base_name, "reason": "Tệp rỗng"})
+            continue
+
+        try:
+            raw_text, meta = extract_text_from_file(safe_name, file_bytes)
+        except Exception as exc:
+            skipped_files.append({"file_name": raw_rel or base_name, "reason": str(exc)})
+            continue
+
+        doc_title = Path(safe_name).stem.replace("_", " ").title()
+        res_doc = _ingest_extracted_document(
+            service,
+            doc_title=doc_title,
+            filename=safe_name,
+            raw_text=raw_text,
+            file_size_bytes=len(file_bytes),
+            category=category or "Folder",
+            meta=meta,
+            relative_path=raw_rel or safe_name,
+            folder_name=inferred_folder or None,
+            rebuild_index=False,
+        )
+        ingested_docs.append(res_doc)
+
+    if not ingested_docs:
+        raise HTTPException(
+            status_code=400,
+            detail="Không tìm thấy tệp hợp lệ (.pdf, .docx, .txt, .md) để nạp từ thư mục.",
+        )
+
+    # Rebuild BM25 index once after ingesting the whole folder
+    service._initialize_retriever()
+    effective_folder = inferred_folder or "Thư mục tài liệu"
+    ingested_ids = [d["document_id"] for d in ingested_docs]
+
+    if session_id:
+        session = service.session_manager.get_session(session_id)
+        for did in ingested_ids:
+            service.session_manager.attach_document(session_id, did)
+        if session:
+            session.add_system_event(
+                event_type="folder_attached",
+                content=f"Đã nạp thư mục \"{effective_folder}\" ({len(ingested_docs)} tài liệu) vào cuộc trò chuyện.",
+                metadata={
+                    "folder_name": effective_folder,
+                    "document_ids": ingested_ids,
+                    "ingested_count": len(ingested_docs),
+                    "skipped_count": len(skipped_files),
+                    "titles": [d["title"] for d in ingested_docs[:10]],
+                },
+            )
+            service.session_manager.save()
+
+    return {
+        "success": True,
+        "folder_name": effective_folder,
+        "ingested_count": len(ingested_docs),
+        "skipped_count": len(skipped_files),
+        "document_ids": ingested_ids,
+        "documents": ingested_docs,
+        "skipped_files": skipped_files,
+        "session_id": session_id,
+        "status_message": f"Đã nạp xong {len(ingested_docs)} tài liệu từ thư mục",
     }
 
 
@@ -2396,8 +2542,11 @@ async def send_session_message(session_id: str, req: SessionMessageRequest):
         )
 
         if route != QuestionRoute.UNANSWERABLE:
-            # Retrieve more candidates if comparing or synthesizing across docs
-            top_k_retrieve = max(req.top_k * 3, 15) if is_multi_facet else req.top_k * 2
+            # Scale retrieval pool across attached folder documents so all relevant files surface
+            if attached_docs and len(attached_docs) > 2:
+                top_k_retrieve = max(req.top_k * 3, min(40, len(attached_docs) * 4))
+            else:
+                top_k_retrieve = max(req.top_k * 3, 15) if is_multi_facet else req.top_k * 2
             expanded_query_text, _ = expand_query_semantics(effective_query)
 
             # Pre-filter strictly at BM25 level: ONLY passages from attached_docs are even scored
@@ -3005,83 +3154,148 @@ async def send_session_message(session_id: str, req: SessionMessageRequest):
         elif effective_route == QuestionRoute.DOCUMENT_SUMMARY:
             if attached_docs:
                 try:
-                    if len(attached_docs) > 1:
-                        from src.self_study.knowledge_bank import _score_doc_relevance
-                        best_doc_obj = None
-                        best_doc_sc = -1.0
-                        for _d_id in attached_docs:
-                            _d_cand = service.store.get_document(_d_id)
-                            if _d_cand is None:
-                                continue
-                            _sc = _score_doc_relevance(
-                                effective_query,
-                                {"title": _d_cand.title or "", "raw_text": _d_cand.raw_text or "", "sections": []},
-                            )
-                            if best_doc_obj is None or _sc > best_doc_sc:
-                                best_doc_sc = _sc
-                                best_doc_obj = _d_cand
-                        attached_doc = best_doc_obj or service.store.get_document(attached_docs[0])
-                    else:
-                        attached_doc = service.store.get_document(attached_docs[0])
-                    doc_title = attached_doc.title
-
                     from src.self_study.knowledge_bank import strip_accents as _strip_acc_sum
                     q_sum_norm = _strip_acc_sum(effective_query.lower())
-                    is_explicit_key_points = section_granularity == "key_points" and any(
-                        cue in q_sum_norm
-                        for cue in ("phan chinh", "lay phan chinh", "y chinh", "lay y chinh", "rut ra y chinh", "nhung y chinh", "y cot loi", "diem chinh", "gach dau dong")
-                    )
-
-                    if section_granularity == "explain":
-                        from src.brain.grounded_explainer import get_grounded_explainer
-                        raw_sents = DocumentAnalyzer._split_clean_sentences(attached_doc.raw_text)
-                        explained_doc = get_grounded_explainer().explain_section(
-                            query=effective_query,
-                            section_title=doc_title,
-                            raw_items=raw_sents,
-                            max_points=4,
+                    _is_folder_overview = (
+                        len(attached_docs) > 1
+                        and any(
+                            cue in q_sum_norm
+                            for cue in (
+                                "thu muc", "folder", "cac tai lieu", "nhung tai lieu",
+                                "tat ca tai lieu", "cac file", "nhung file",
+                                "toan bo tai lieu", "toan bo kho", "tong hop", "tat ca cac",
+                            )
                         )
-                        if explained_doc:
-                            body = explained_doc
+                    )
+                    if _is_folder_overview:
+                        folder_lines: List[str] = []
+                        folder_citations: List[Dict[str, Any]] = []
+                        c_idx = 0
+                        for _did in attached_docs[:12]:
+                            _d_obj = service.store.get_document(_did)
+                            if _d_obj is None or not (_d_obj.raw_text or "").strip():
+                                continue
+                            _intel = DocumentAnalyzer.extract_key_points_and_summary(
+                                _d_obj.raw_text, title=_d_obj.title, max_points=2
+                            )
+                            _kps = [kp.lstrip("- ").strip() for kp in (_intel.get("key_points") or []) if kp.strip()]
+                            if _kps:
+                                _lead = _kps[0]
+                            else:
+                                _raw_sents = DocumentAnalyzer._split_clean_sentences(_d_obj.raw_text)
+                                _lead = _raw_sents[0] if _raw_sents else _d_obj.raw_text[:180].strip()
+
+                            c_idx += 1
+                            _rep_p = _d_obj.passages[0] if getattr(_d_obj, "passages", None) else None
+                            _d_meta = getattr(_d_obj, "metadata", None) or {}
+                            _fname = _d_meta.get("file_name") or _d_meta.get("filename") or _d_obj.title
+                            folder_citations.append({
+                                "citation_index": c_idx,
+                                "citation_label": f"[{c_idx}]",
+                                "passage_id": _rep_p.passage_id if _rep_p else f"{_did}::P000",
+                                "document_id": _did,
+                                "document_title": _d_obj.title,
+                                "filename": _fname,
+                                "page_number": 1,
+                                "section_title": getattr(_rep_p, "section_title", "Tổng quan") if _rep_p else "Tổng quan",
+                                "paragraph_index": c_idx,
+                                "metadata": _d_meta if isinstance(_d_meta, dict) else {},
+                                "score": 1.0,
+                                "text": _rep_p.text if _rep_p else _d_obj.raw_text[:400],
+                                "support_status": "SUPPORTED",
+                            })
+                            folder_lines.append(f"- **{_d_obj.title}**: {_lead} [{c_idx}]")
+
+                        if folder_lines:
+                            if len(attached_docs) > 12:
+                                folder_lines.append(
+                                    f"- *Lưu ý*: Cùng {len(attached_docs) - 12} tài liệu khác đang đính kèm trong thư mục."
+                                )
+                            citations_data = folder_citations
+                            evidence_passages_out = list(folder_citations)
+                            body = (
+                                f"📁 **Tổng quan Thư mục Tài liệu ({len(attached_docs)} tài liệu đính kèm)**\n\n"
+                                + "\n".join(folder_lines)
+                            )
                         else:
+                            _is_folder_overview = False
+
+                    if not _is_folder_overview:
+                        if len(attached_docs) > 1:
+                            from src.self_study.knowledge_bank import _score_doc_relevance
+                            best_doc_obj = None
+                            best_doc_sc = -1.0
+                            for _d_id in attached_docs:
+                                _d_cand = service.store.get_document(_d_id)
+                                if _d_cand is None:
+                                    continue
+                                _sc = _score_doc_relevance(
+                                    effective_query,
+                                    {"title": _d_cand.title or "", "raw_text": _d_cand.raw_text or "", "sections": []},
+                                )
+                                if best_doc_obj is None or _sc > best_doc_sc:
+                                    best_doc_sc = _sc
+                                    best_doc_obj = _d_cand
+                            attached_doc = best_doc_obj or service.store.get_document(attached_docs[0])
+                        else:
+                            attached_doc = service.store.get_document(attached_docs[0])
+                        doc_title = attached_doc.title
+
+                        is_explicit_key_points = section_granularity == "key_points" and any(
+                            cue in q_sum_norm
+                            for cue in ("phan chinh", "lay phan chinh", "y chinh", "lay y chinh", "rut ra y chinh", "nhung y chinh", "y cot loi", "diem chinh", "gach dau dong")
+                        )
+
+                        if section_granularity == "explain":
+                            from src.brain.grounded_explainer import get_grounded_explainer
+                            raw_sents = DocumentAnalyzer._split_clean_sentences(attached_doc.raw_text)
+                            explained_doc = get_grounded_explainer().explain_section(
+                                query=effective_query,
+                                section_title=doc_title,
+                                raw_items=raw_sents,
+                                max_points=4,
+                            )
+                            if explained_doc:
+                                body = explained_doc
+                            else:
+                                intel = DocumentAnalyzer.extract_key_points_and_summary(
+                                    attached_doc.raw_text, title=doc_title, max_points=4
+                                )
+                                kp_items = [kp.lstrip("- ").strip() for kp in (intel.get("key_points") or []) if kp.strip()]
+                                body = f"**Giải thích ngắn gọn — {doc_title}:**\n\n" + "\n".join(f"- {kp}" for kp in kp_items)
+                        elif is_explicit_key_points:
                             intel = DocumentAnalyzer.extract_key_points_and_summary(
-                                attached_doc.raw_text, title=doc_title, max_points=4
+                                attached_doc.raw_text, title=doc_title, max_points=6
                             )
                             kp_items = [kp.lstrip("- ").strip() for kp in (intel.get("key_points") or []) if kp.strip()]
-                            body = f"**Giải thích ngắn gọn — {doc_title}:**\n\n" + "\n".join(f"- {kp}" for kp in kp_items)
-                    elif is_explicit_key_points:
-                        intel = DocumentAnalyzer.extract_key_points_and_summary(
-                            attached_doc.raw_text, title=doc_title, max_points=6
-                        )
-                        kp_items = [kp.lstrip("- ").strip() for kp in (intel.get("key_points") or []) if kp.strip()]
-                        if kp_items:
-                            summary_points = [f"- {kp} {cit_1}".strip() for kp in kp_items]
-                            body = f"📌 **Các ý chính trọng tâm của tài liệu: {doc_title}**\n\n" + "\n".join(summary_points)
+                            if kp_items:
+                                summary_points = [f"- {kp} {cit_1}".strip() for kp in kp_items]
+                                body = f"📌 **Các ý chính trọng tâm của tài liệu: {doc_title}**\n\n" + "\n".join(summary_points)
+                            else:
+                                body = f"📖 **Tóm lược Tài liệu: {doc_title}** {cit_1}"
                         else:
-                            body = f"📖 **Tóm lược Tài liệu: {doc_title}** {cit_1}"
-                    else:
-                        # Detect if document has structured topics (like Topic Speak or lesson modules)
-                        topic_matches = re.findall(
-                            r"^\s*(Topic|Chủ đề|Bài|Mục)\s*(\d+)[:\-\.\s]+([^\n\.\?]{3,65})",
-                            attached_doc.raw_text,
-                            re.IGNORECASE | re.MULTILINE,
-                        )
-
-                        if topic_matches:
-                            summary_lines = [
-                                f"📖 **Tổng quan Toàn diện Tài liệu: {doc_title}**\n",
-                                f"Tài liệu bao gồm **{len(topic_matches)} chủ đề chính** để luyện tập và nghiên cứu. Dưới đây là các phần trọng tâm tiêu biểu:\n",
-                            ]
-                            for tm in topic_matches[:8]:
-                                summary_lines.append(f"- **{tm[0].title()} {tm[1]}**: {tm[2].strip()}")
-                            if len(topic_matches) > 8:
-                                summary_lines.append(f"- **Mở rộng**: Cùng {len(topic_matches) - 8} chủ đề chuyên biệt khác trong văn bản.")
-                            body = "\n".join(summary_lines)
-                        else:
-                            blueprint = DocumentAnalyzer.build_document_knowledge_blueprint(
-                                attached_doc.raw_text, title=attached_doc.title
+                            # Detect if document has structured topics (like Topic Speak or lesson modules)
+                            topic_matches = re.findall(
+                                r"^\s*(Topic|Chủ đề|Bài|Mục)\s*(\d+)[:\-\.\s]+([^\n\.\?]{3,65})",
+                                attached_doc.raw_text,
+                                re.IGNORECASE | re.MULTILINE,
                             )
-                            body = f"{blueprint} {cit_1}"
+
+                            if topic_matches:
+                                summary_lines = [
+                                    f"📖 **Tổng quan Toàn diện Tài liệu: {doc_title}**\n",
+                                    f"Tài liệu bao gồm **{len(topic_matches)} chủ đề chính** để luyện tập và nghiên cứu. Dưới đây là các phần trọng tâm tiêu biểu:\n",
+                                ]
+                                for tm in topic_matches[:8]:
+                                    summary_lines.append(f"- **{tm[0].title()} {tm[1]}**: {tm[2].strip()}")
+                                if len(topic_matches) > 8:
+                                    summary_lines.append(f"- **Mở rộng**: Cùng {len(topic_matches) - 8} chủ đề chuyên biệt khác trong văn bản.")
+                                body = "\n".join(summary_lines)
+                            else:
+                                blueprint = DocumentAnalyzer.build_document_knowledge_blueprint(
+                                    attached_doc.raw_text, title=attached_doc.title
+                                )
+                                body = f"{blueprint} {cit_1}"
                 except Exception:
                     intel = DocumentAnalyzer.extract_key_points_and_summary(attached_doc.raw_text, title=attached_doc.title, max_points=4)
                     summary_points = [f"- {kp.lstrip('- ').strip()} {cit_1}" for kp in intel["key_points"]]
@@ -4680,6 +4894,12 @@ class WordExportRequest(BaseModel):
     document_id: Optional[str] = None
 
 
+class RunBenchmarkRequest(BaseModel):
+    dataset: str = "all"
+    session_id: Optional[str] = None
+    max_per_source: Optional[int] = Field(default=None, ge=10, le=500)
+
+
 def _load_json_safe(path: Path) -> Optional[Dict[str, Any]]:
     if not path.exists():
         return None
@@ -5512,7 +5732,61 @@ async def get_comparison_dashboard():
         "sample_comparisons": sample_comparisons,
         "ablation_w7": ablation_w7,
         "pillar1_sparse_lse_w7": pillar1_sparse_lse_w7,
+        "head_to_head_benchmark": _load_json_safe(PROJECT_ROOT / "results" / "multidomain_2model_benchmark.json"),
     }
+
+
+@app.post("/api/comparison/run-benchmark")
+async def run_live_comparison_benchmark(req: RunBenchmarkRequest):
+    """
+    Runs Model 1 (Baseline Gốc) vs Model 2 (Mô hình Cải tiến) live on the exact
+    same held-out dataset (6 named benchmarks or live active_folder workspace docs).
+    """
+    from src.evaluation.same_dataset_2model_benchmark import run_same_dataset_2model_benchmark
+
+    service = PipelineService.get_instance()
+    ds_key = (req.dataset or "all").strip().lower()
+
+    if ds_key == "active_folder":
+        target_ids: List[str] = []
+        if req.session_id:
+            sess = service.session_manager.get_session(req.session_id)
+            if sess and sess.document_ids:
+                target_ids = list(sess.document_ids)
+        if not target_ids:
+            target_ids = [item["document_id"] for item in service.store.list_documents()]
+
+        workspace_docs = []
+        for did in target_ids:
+            d_obj = service.store.get_document(did)
+            if d_obj is not None:
+                workspace_docs.append(d_obj)
+
+        if not workspace_docs:
+            raise HTTPException(
+                status_code=400,
+                detail="Chưa có tài liệu nào được nạp để chạy đánh giá trực tiếp trên thư mục.",
+            )
+        result = await asyncio.to_thread(
+            run_same_dataset_2model_benchmark,
+            dataset="active_folder",
+            workspace_docs=workspace_docs,
+            save_path=None,
+        )
+    else:
+        effective_max = req.max_per_source
+        if effective_max is None:
+            effective_max = 60 if ds_key == "all" else 120
+        result = await asyncio.to_thread(
+            run_same_dataset_2model_benchmark,
+            dataset=ds_key,
+            max_per_source=effective_max,
+            save_path=None,
+        )
+
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("error", "Không thể chạy đánh giá trực tiếp."))
+    return result
 
 
 def _resolve_content_export_payload(

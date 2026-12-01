@@ -102,6 +102,9 @@
               </span>
               <span>Thêm tài liệu</span>
             </button>
+            <button type="button" class="sidebar-add-doc-btn sidebar-add-folder-btn" id="btn-sidebar-add-folder" title="Tải toàn bộ thư mục tài liệu (PDF, DOCX, TXT, MD)">
+              <span>📁 Tải thư mục</span>
+            </button>
             <button type="button" class="sidebar-add-doc-btn sidebar-fetch-online-btn" id="btn-sidebar-fetch-online" title="Nạp tài liệu trực tiếp từ Wikipedia hoặc arXiv API">
               <span>🌐 Nạp API (Wiki/arXiv)</span>
             </button>
@@ -402,6 +405,12 @@
                     <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
                   </svg>
                 </button>
+                <button type="button" class="composer-icon-btn" id="btn-attach-folder" aria-label="Tải cả thư mục tài liệu" title="Tải cả thư mục tài liệu lên (Folder)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                    <path d="M12 11v6"/><path d="M9 14h6"/>
+                  </svg>
+                </button>
 
                 <button type="button" class="composer-pill-btn" id="btn-doc-picker" title="Chọn hoặc quản lý tài liệu đính kèm phiên chat">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -520,6 +529,7 @@
             <input type="text" id="doc-modal-search" class="modal-input" placeholder="Tìm theo tên hoặc mã tài liệu..." />
             <button type="button" class="btn-secondary" id="btn-toggle-raw-form">+ Nhập văn bản thô</button>
             <button type="button" class="btn-secondary" id="btn-seed-demo" title="Khôi phục 4 tài liệu mẫu kiểm chuẩn">Nạp tài liệu mẫu</button>
+            <button type="button" class="btn-secondary" id="btn-modal-upload-folder" title="Chọn nguyên thư mục trên máy">📁 Tải thư mục</button>
             <button type="button" class="btn-primary" id="btn-modal-upload">Tải tệp lên</button>
           </div>
 
@@ -696,8 +706,9 @@
       </div>
     </div>
 
-    <!-- Hidden File Input & Toast Container -->
+    <!-- Hidden File Input, Folder Input & Toast Container -->
     <input type="file" id="hidden-file-input" accept=".pdf,.docx,.txt,.md" multiple hidden />
+    <input type="file" id="hidden-folder-input" webkitdirectory directory multiple hidden />
     <div class="toast-stack" id="toast-container" aria-live="polite"></div>
   </div>
 
